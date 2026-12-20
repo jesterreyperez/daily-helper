@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Daily Helper</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <h1 id="today"></h1>
+      <button id="contrastBtn" class="secondary">High contrast</button>
+    </header>
+
+    <main>
+      <p id="progressText"></p>
+      <progress id="progressBar" value="0" max="1"></progress>
+
+      <ul id="list"></ul>
+      <p id="emptyMsg" hidden>No tasks yet. Tap the + button to add one.</p>
+    </main>
+
+    <button id="addBtn" class="fab" aria-label="Add task">+</button>
+
+    <dialog id="addDialog">
+      <form id="addForm" method="dialog">
+        <h2>New task</h2>
+        <input
+          type="text"
+          id="newTask"
+          placeholder="e.g. Take morning medicine"
+          required
+        />
+        <div class="dialog-buttons">
+          <button type="button" id="cancelBtn" class="secondary">Cancel</button>
+          <button type="submit">Add</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
