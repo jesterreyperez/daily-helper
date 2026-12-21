@@ -60,9 +60,11 @@ button {
   color: #fff;
   cursor: pointer;
 }
-body.high-contrast button {
+/* Black letters only on the filled yellow buttons */
+body.high-contrast button:not(.secondary):not(.delete-btn):not(.tab) {
   color: #000;
 }
+
 button.secondary {
   background: transparent;
   color: var(--accent);
