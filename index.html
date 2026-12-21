@@ -41,6 +41,13 @@
           No entries yet. Tap the + button to write one.
         </p>
       </section>
+
+      <!-- View 4: Emergency -->
+      <section id="emergencyView" hidden>
+        <h2>Emergency Info</h2>
+        <div id="emergencyCard"></div>
+        <button id="editEmergencyBtn" class="secondary">Edit info</button>
+      </section>
     </main>
 
     <button id="addBtn" class="fab" aria-label="Add">+</button>
@@ -49,6 +56,7 @@
       <button id="tabChecklist" class="tab active">Checklist</button>
       <button id="tabPeople" class="tab">Who's Who</button>
       <button id="tabJournal" class="tab">Journal</button>
+      <button id="tabEmergency" class="tab">Emergency</button>
     </nav>
 
     <!-- Popup: add task -->
@@ -159,6 +167,48 @@
       </form>
     </dialog>
 
+    <!-- Popup: edit emergency info -->
+    <dialog id="emergencyDialog">
+      <form id="emergencyForm">
+        <h2>Emergency info</h2>
+
+        <label for="eName">Full name</label>
+        <input type="text" id="eName" />
+
+        <label for="eAddress">Home address</label>
+        <textarea id="eAddress" rows="2"></textarea>
+
+        <label for="eConditions"
+          >Health notes (allergies, conditions, medicines)</label
+        >
+        <textarea id="eConditions" rows="3"></textarea>
+
+        <label for="eDoctor">Doctor's name</label>
+        <input type="text" id="eDoctor" />
+        <label for="eDoctorPhone">Doctor's phone</label>
+        <input type="tel" id="eDoctorPhone" />
+
+        <label for="eContact1Name">Contact 1 name</label>
+        <input type="text" id="eContact1Name" />
+        <label for="eContact1Phone">Contact 1 phone</label>
+        <input type="tel" id="eContact1Phone" />
+
+        <label for="eContact2Name">Contact 2 name</label>
+        <input type="text" id="eContact2Name" />
+        <label for="eContact2Phone">Contact 2 phone</label>
+        <input type="tel" id="eContact2Phone" />
+
+        <label for="eNumber">Local emergency number</label>
+        <input type="tel" id="eNumber" />
+
+        <div class="dialog-buttons">
+          <button type="button" id="cancelEmergencyBtn" class="secondary">
+            Cancel
+          </button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
     <script src="app.js"></script>
   </body>
 </html>

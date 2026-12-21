@@ -60,6 +60,7 @@ button {
   color: #fff;
   cursor: pointer;
 }
+
 /* Black letters only on the filled yellow buttons */
 body.high-contrast button:not(.secondary):not(.delete-btn):not(.tab) {
   color: #000;
@@ -364,4 +365,63 @@ dialog .check input {
 .tab {
   font-size: 0.9rem;
   padding: 0 4px;
+}
+
+/* ---------- Emergency screen ---------- */
+.info-row {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.info-label {
+  font-size: 0.8rem;
+  opacity: 0.8;
+  text-transform: uppercase;
+}
+.info-value {
+  font-size: 1.3rem;
+  font-weight: bold;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.call-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  padding: 18px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: var(--accent);
+  border: 2px solid var(--accent);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+body.high-contrast .call-btn {
+  color: #000;
+}
+
+.call-btn.danger {
+  background: #c62828;
+  border-color: #c62828;
+  color: #fff;
+}
+body.high-contrast .call-btn.danger {
+  color: #fff;
+  border-color: #fff;
+}
+
+#editEmergencyBtn {
+  margin-top: 8px;
+}
+
+dialog textarea {
+  margin-top: 4px;
+}
+dialog {
+  max-height: 90vh;
+  overflow-y: auto;
 }

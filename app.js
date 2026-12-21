@@ -26,20 +26,46 @@ const journalForm = document.getElementById("journalForm");
 const journalMoodInput = document.getElementById("journalMood");
 const journalNoteInput = document.getElementById("journalNote");
 
+const emergencyCardEl = document.getElementById("emergencyCard");
+const emergencyDialog = document.getElementById("emergencyDialog");
+const emergencyForm = document.getElementById("emergencyForm");
+const emergencyFields = [
+  "name",
+  "address",
+  "conditions",
+  "doctor",
+  "doctorPhone",
+  "contact1Name",
+  "contact1Phone",
+  "contact2Name",
+  "contact2Phone",
+  "number",
+];
+
 // One object per screen, so we can loop over them instead of repeating code
 const views = {
   checklist: document.getElementById("checklistView"),
   people: document.getElementById("peopleView"),
   journal: document.getElementById("journalView"),
+  emergency: document.getElementById("emergencyView"),
 };
 const tabs = {
   checklist: document.getElementById("tabChecklist"),
   people: document.getElementById("tabPeople"),
   journal: document.getElementById("tabJournal"),
+  emergency: document.getElementById("tabEmergency"),
 };
 
 // ---------- Data ----------
 let state = loadState();
+
+function emptyEmergency() {
+  const info = {};
+  emergencyFields.forEach(function (field) {
+    info[field] = "";
+  });
+  return info;
+}
 
 function loadState() {
   try {
@@ -48,6 +74,7 @@ function loadState() {
       // Migration: older saved data may be missing newer parts
       if (!Array.isArray(saved.people)) saved.people = [];
       if (!Array.isArray(saved.journal)) saved.journal = [];
+      if (!saved.emergency) saved.emergency = emptyEmergency();
       if (!saved.view || !views[saved.view]) saved.view = "checklist";
       return saved;
     }
@@ -98,6 +125,9 @@ function render() {
   renderTasks();
   renderPeople();
   renderJournal();
+  renderEmergency();
+  // The + button makes no sense on the emergency screen, so hide it there
+  document.getElementById("addBtn").hidden = state.view === "emergency";
 
   // Show only the active view and highlight its tab
   Object.keys(views).forEach(function (name) {
@@ -240,6 +270,72 @@ function renderJournal() {
   emptyJournalMsg.hidden = state.journal.length > 0;
 }
 
+// Adds a labeled box like "ADDRESS / 12 Main St"
+function addInfoRow(parent, label, value) {
+  if (!value) return;
+  const row = document.createElement("div");
+  row.className = "info-row";
+
+  const labelEl = document.createElement("div");
+  labelEl.className = "info-label";
+  labelEl.textContent = label;
+
+  const valueEl = document.createElement("div");
+  valueEl.className = "info-value";
+  valueEl.textContent = value;
+
+  row.append(labelEl, valueEl);
+  parent.appendChild(row);
+}
+
+// Adds a big button that opens the phone's dialer
+function addCallLink(parent, label, phone, extraClass) {
+  const digits = phone.replace(/[^\d+]/g, ""); // keep only digits and +
+  if (digits === "") return;
+  const link = document.createElement("a");
+  link.className = "call-btn " + (extraClass || "");
+  link.href = "tel:" + digits;
+  link.textContent = label;
+  parent.appendChild(link);
+}
+
+function renderEmergency() {
+  const info = state.emergency;
+  emergencyCardEl.innerHTML = "";
+
+  if (!info.name && !info.address && !info.contact1Phone) {
+    const msg = document.createElement("p");
+    msg.textContent = "No info yet. Tap Edit info to fill this in.";
+    emergencyCardEl.appendChild(msg);
+    return;
+  }
+
+  addCallLink(
+    emergencyCardEl,
+    "Call emergency: " + info.number,
+    info.number,
+    "danger",
+  );
+  addInfoRow(emergencyCardEl, "Name", info.name);
+  addInfoRow(emergencyCardEl, "Address", info.address);
+  addInfoRow(emergencyCardEl, "Health notes", info.conditions);
+  addCallLink(
+    emergencyCardEl,
+    "Call " + (info.contact1Name || "contact 1"),
+    info.contact1Phone,
+  );
+  addCallLink(
+    emergencyCardEl,
+    "Call " + (info.contact2Name || "contact 2"),
+    info.contact2Phone,
+  );
+  addCallLink(
+    emergencyCardEl,
+    "Call Dr. " + (info.doctor || ""),
+    info.doctorPhone,
+  );
+}
+
 // ---------- Actions ----------
 function addTask(text) {
   state.tasks.push({ text: text, done: false });
@@ -327,6 +423,38 @@ function shrinkImage(file, maxSize) {
 }
 
 // ---------- Events ----------
+
+tabs.emergency.addEventListener("click", function () {
+  showView("emergency");
+});
+
+document
+  .getElementById("editEmergencyBtn")
+  .addEventListener("click", function () {
+    // Fill each box with the saved value. The box ids look like "eName", "eDoctorPhone"...
+    emergencyFields.forEach(function (field) {
+      const id = "e" + field.charAt(0).toUpperCase() + field.slice(1);
+      document.getElementById(id).value = state.emergency[field];
+    });
+    emergencyDialog.showModal();
+  });
+
+document
+  .getElementById("cancelEmergencyBtn")
+  .addEventListener("click", function () {
+    emergencyDialog.close();
+  });
+
+emergencyForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  emergencyFields.forEach(function (field) {
+    const id = "e" + field.charAt(0).toUpperCase() + field.slice(1);
+    state.emergency[field] = document.getElementById(id).value.trim();
+  });
+  saveState();
+  render();
+  emergencyDialog.close();
+});
 // The + button does a different thing depending on the current view
 document.getElementById("addBtn").addEventListener("click", function () {
   if (state.view === "people") {
