@@ -13,15 +13,46 @@
     </header>
 
     <main>
-      <p id="progressText"></p>
-      <progress id="progressBar" value="0" max="1"></progress>
+      <!-- View 1: Checklist -->
+      <section id="checklistView">
+        <p id="progressText"></p>
+        <progress id="progressBar" value="0" max="1"></progress>
+        <ul id="list"></ul>
+        <p id="emptyMsg" hidden>No tasks yet. Tap the + button to add one.</p>
+      </section>
 
-      <ul id="list"></ul>
-      <p id="emptyMsg" hidden>No tasks yet. Tap the + button to add one.</p>
+      <!-- View 2: Who's Who -->
+      <section id="peopleView" hidden>
+        <h2>Who's Who</h2>
+        <div id="peopleList"></div>
+        <p id="emptyPeopleMsg" hidden>
+          No people yet. Tap the + button to add a family member or friend.
+        </p>
+      </section>
+
+      <!-- View 3: Memory Journal -->
+      <section id="journalView" hidden>
+        <h2>Memory Journal</h2>
+        <p class="hint">
+          Write what you notice. What happened and when helps the doctor most.
+        </p>
+        <div id="journalList"></div>
+        <p id="emptyJournalMsg" hidden>
+          No entries yet. Tap the + button to write one.
+        </p>
+      </section>
     </main>
 
-    <button id="addBtn" class="fab" aria-label="Add task">+</button>
+    <button id="addBtn" class="fab" aria-label="Add">+</button>
 
+    <nav id="tabs">
+      <button id="tabChecklist" class="tab active">Checklist</button>
+      <button id="tabPeople" class="tab">Who's Who</button>
+    </nav>
+
+    <button id="tabJournal" class="tab">Journal</button>
+
+    <!-- Popup: add task -->
     <dialog id="addDialog">
       <form id="addForm" method="dialog">
         <h2>New task</h2>
@@ -34,6 +65,97 @@
         <div class="dialog-buttons">
           <button type="button" id="cancelBtn" class="secondary">Cancel</button>
           <button type="submit">Add</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Popup: add person -->
+    <dialog id="personDialog">
+      <form id="personForm">
+        <h2>New person</h2>
+        <input
+          type="text"
+          id="personName"
+          placeholder="Name (e.g. Maria)"
+          required
+        />
+        <input
+          type="text"
+          id="personRelation"
+          placeholder="Relationship (e.g. Your daughter)"
+          required
+        />
+        <label for="personPhoto">Photo (optional)</label>
+        <input type="file" id="personPhoto" accept="image/*" />
+        <div class="dialog-buttons">
+          <button type="button" id="cancelPersonBtn" class="secondary">
+            Cancel
+          </button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Popup: add journal entry -->
+    <dialog id="journalDialog">
+      <form id="journalForm">
+        <h2>New journal entry</h2>
+
+        <label for="journalMood">How was memory today?</label>
+        <select id="journalMood">
+          <option value="Good">Good</option>
+          <option value="Okay">Okay</option>
+          <option value="Hard">Hard</option>
+        </select>
+
+        <fieldset>
+          <legend>What did you notice?</legend>
+          <label class="check"
+            ><input type="checkbox" name="tag" value="Forgot a name or word" />
+            Forgot a name or word</label
+          >
+          <label class="check"
+            ><input type="checkbox" name="tag" value="Repeated questions" />
+            Repeated the same question</label
+          >
+          <label class="check"
+            ><input
+              type="checkbox"
+              name="tag"
+              value="Confused about time or place"
+            />
+            Confused about time or place</label
+          >
+          <label class="check"
+            ><input type="checkbox" name="tag" value="Missed medicine" /> Missed
+            medicine</label
+          >
+          <label class="check"
+            ><input
+              type="checkbox"
+              name="tag"
+              value="Trouble with a familiar task"
+            />
+            Trouble with a familiar task</label
+          >
+          <label class="check"
+            ><input type="checkbox" name="tag" value="Mood change" /> Mood
+            change</label
+          >
+        </fieldset>
+
+        <label for="journalNote">Note (optional)</label>
+        <textarea
+          id="journalNote"
+          rows="4"
+          placeholder="e.g. Asked what day it was 3 times this afternoon"
+        ></textarea>
+
+        <div class="dialog-buttons">
+          <button type="button" id="cancelJournalBtn" class="secondary">
+            Cancel
+          </button>
+          <button type="submit">Save</button>
         </div>
       </form>
     </dialog>

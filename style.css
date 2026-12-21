@@ -3,7 +3,7 @@
   --bg: #f6f8fb;
   --card: #ffffff;
   --text: #1c2733;
-  --accent: #1f6feb;
+  --accent: #0d52bb;
   --done: #2e8b57;
   --border: #c9d3df;
 }
@@ -13,7 +13,7 @@ body.high-contrast {
   --bg: #000000;
   --card: #000000;
   --text: #ffffff;
-  --accent: #ffd800;
+  --accent: #c7ab1f;
   --done: #00ff7f;
   --border: #ffffff;
 }
@@ -28,7 +28,7 @@ body {
   font-size: 22px;
   background: var(--bg);
   color: var(--text);
-  padding-bottom: 110px; /* room so the + button never covers the last task */
+  padding-bottom: 190px; /* room for the + button and the bottom tabs */
 }
 
 header,
@@ -119,7 +119,7 @@ li input[type="checkbox"] {
 .fab {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  bottom: 100px;
   width: 72px;
   height: 72px;
   border-radius: 50%;
@@ -201,4 +201,165 @@ button:focus-visible,
 input:focus-visible {
   outline: 4px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* ---------- Bottom tabs ---------- */
+#tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  background: var(--card);
+  border-top: 3px solid var(--border);
+}
+
+.tab {
+  flex: 1;
+  min-height: 72px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.tab.active {
+  background: var(--accent);
+  color: #fff;
+}
+body.high-contrast .tab.active {
+  color: #000;
+}
+
+/* ---------- Who's Who cards ---------- */
+#peopleList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.person-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.person-photo {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--accent);
+}
+
+/* Shown when there is no photo: a circle with the first letter */
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 4rem;
+}
+body.high-contrast .avatar {
+  color: #000;
+}
+
+.person-name {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+.person-relation {
+  font-size: 1.1rem;
+}
+
+dialog label {
+  display: block;
+  margin-top: 8px;
+}
+
+/* ---------- Memory Journal ---------- */
+.hint {
+  margin-top: 0;
+  opacity: 0.85;
+}
+
+#journalList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.journal-card {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.journal-date {
+  font-weight: bold;
+}
+.journal-mood {
+  font-size: 1.2rem;
+  margin: 6px 0;
+}
+.journal-note {
+  margin: 8px 0;
+  word-break: break-word;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.chip {
+  font-size: 0.8rem;
+  padding: 4px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+}
+
+dialog select,
+dialog textarea {
+  width: 100%;
+  font-size: 1rem;
+  padding: 12px;
+  margin: 8px 0 12px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+}
+
+dialog fieldset {
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  margin: 8px 0 12px;
+}
+dialog .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+dialog .check input {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.tab {
+  font-size: 0.9rem;
+  padding: 0 4px;
 }
