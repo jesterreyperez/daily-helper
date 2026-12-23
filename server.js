@@ -14,11 +14,34 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     text TEXT NOT NULL,
     done INTEGER NOT NULL DEFAULT 0
+    
   )
+    
+`);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS people (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    relation TEXT NOT NULL,
+    photo TEXT NOT NULL DEFAULT ''
+  );
+
+  CREATE TABLE IF NOT EXISTS journal (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    mood TEXT NOT NULL,
+    tags TEXT NOT NULL DEFAULT '[]',
+    note TEXT NOT NULL DEFAULT ''
+  );
+
+  CREATE TABLE IF NOT EXISTS emergency (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    data TEXT NOT NULL
+  );
 `);
 
 // ---------- Middleware ----------
-app.use(express.json()); // lets the server read JSON sent by the browser
+app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public"))); // serves your frontend files
 
 // ---------- API routes ----------
@@ -64,7 +87,125 @@ app.delete("/api/tasks/:id", (req, res) => {
   }
   res.status(204).end(); // 204 = success, nothing to send back
 });
+// ===== People =====
+app.get("/api/people", (req, res) => {
+  const rows = db
+    .prepare("SELECT id, name, relation, photo FROM people ORDER BY id")
+    .all();
+  res.json(rows);
+});
 
+app.post("/api/people", (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const relation = String(req.body.relation || "").trim();
+  const photo = String(req.body.photo || "");
+  if (name === "" || relation === "") {
+    return res.status(400).json({ error: "Name and relation are required" });
+  }
+  const result = db
+    .prepare("INSERT INTO people (name, relation, photo) VALUES (?, ?, ?)")
+    .run(name, relation, photo);
+  res.status(201).json({ id: result.lastInsertRowid, name, relation, photo });
+});
+
+app.delete("/api/people/:id", (req, res) => {
+  const result = db
+    .prepare("DELETE FROM people WHERE id = ?")
+    .run(req.params.id);
+  if (result.changes === 0) {
+    return res.status(404).json({ error: "Person not found" });
+  }
+  res.status(204).end();
+});
+
+// ===== Journal =====
+const MOODS = ["Good", "Okay", "Hard"];
+
+function formatEntry(row) {
+  return {
+    id: row.id,
+    date: row.date,
+    mood: row.mood,
+    tags: JSON.parse(row.tags), // text back into a list
+    note: row.note,
+  };
+}
+
+app.get("/api/journal", (req, res) => {
+  const rows = db.prepare("SELECT * FROM journal ORDER BY date DESC").all();
+  res.json(rows.map(formatEntry));
+});
+
+app.post("/api/journal", (req, res) => {
+  const mood = String(req.body.mood || "");
+  const note = String(req.body.note || "").trim();
+  const tags = Array.isArray(req.body.tags) ? req.body.tags.map(String) : [];
+
+  if (!MOODS.includes(mood)) {
+    return res.status(400).json({ error: "Mood must be Good, Okay, or Hard" });
+  }
+  if (tags.length === 0 && note === "") {
+    return res.status(400).json({ error: "Add a tag or a note" });
+  }
+
+  // The SERVER stamps the time, so it can't be faked or forgotten
+  const date = new Date().toISOString();
+  const result = db
+    .prepare("INSERT INTO journal (date, mood, tags, note) VALUES (?, ?, ?, ?)")
+    .run(date, mood, JSON.stringify(tags), note);
+  res.status(201).json({ id: result.lastInsertRowid, date, mood, tags, note });
+});
+
+app.delete("/api/journal/:id", (req, res) => {
+  const result = db
+    .prepare("DELETE FROM journal WHERE id = ?")
+    .run(req.params.id);
+  if (result.changes === 0) {
+    return res.status(404).json({ error: "Entry not found" });
+  }
+  res.status(204).end();
+});
+
+// ===== Emergency info =====
+const EMERGENCY_FIELDS = [
+  "name",
+  "address",
+  "conditions",
+  "doctor",
+  "doctorPhone",
+  "contact1Name",
+  "contact1Phone",
+  "contact2Name",
+  "contact2Phone",
+  "number",
+];
+
+function readEmergency() {
+  const row = db.prepare("SELECT data FROM emergency WHERE id = 1").get();
+  const saved = row ? JSON.parse(row.data) : {};
+  const info = {};
+  EMERGENCY_FIELDS.forEach((field) => {
+    info[field] = saved[field] || "";
+  });
+  return info;
+}
+
+app.get("/api/emergency", (req, res) => {
+  res.json(readEmergency());
+});
+
+app.put("/api/emergency", (req, res) => {
+  // Only accept the fields we know about, and only as text
+  const info = {};
+  EMERGENCY_FIELDS.forEach((field) => {
+    info[field] = String(req.body[field] || "").trim();
+  });
+  db.prepare(
+    `INSERT INTO emergency (id, data) VALUES (1, ?)
+     ON CONFLICT(id) DO UPDATE SET data = excluded.data`,
+  ).run(JSON.stringify(info));
+  res.json(info);
+});
 // ---------- Start ----------
 app.listen(PORT, () => {
   console.log(`Daily Helper running at http://localhost:${PORT}`);

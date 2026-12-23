@@ -86,6 +86,7 @@ function loadState() {
     tasks: [],
     people: [],
     journal: [],
+    emergency: emptyEmergency(),
     lastDate: "",
     highContrast: false,
     view: "checklist",
@@ -94,8 +95,8 @@ function loadState() {
 
 function saveState() {
   try {
-    // Tasks now live on the server, so we don't store them here
-    const { tasks, ...rest } = state;
+    // This data now lives on the server, so we don't store it here
+    const { tasks, people, journal, emergency, ...rest } = state;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
   } catch (error) {
     console.error("Could not save:", error);
@@ -113,11 +114,30 @@ async function api(url, options) {
   return response.status === 204 ? null : response.json();
 }
 
-async function loadTasks() {
+// Sends JSON to the server (for POST, PUT)
+function sendJson(url, method, data) {
+  return api(url, {
+    method: method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+async function loadAll() {
   try {
-    state.tasks = await api("/api/tasks");
+    // Promise.all starts all four requests at once and waits for all of them
+    const results = await Promise.all([
+      api("/api/tasks"),
+      api("/api/people"),
+      api("/api/journal"),
+      api("/api/emergency"),
+    ]);
+    state.tasks = results[0];
+    state.people = results[1];
+    state.journal = results[2];
+    state.emergency = results[3];
   } catch (error) {
-    console.error("Could not load tasks:", error);
+    console.error("Could not load data:", error);
     alert("Could not reach the server. Is it running?");
   }
   render();
@@ -173,7 +193,7 @@ function renderTasks() {
     del.className = "delete-btn";
     del.textContent = "Delete";
     del.addEventListener("click", function () {
-      deleteTask(index);
+      deleteTask(task.id);
     });
 
     li.append(checkbox, text, del);
@@ -220,7 +240,7 @@ function renderPeople() {
     del.className = "delete-btn";
     del.textContent = "Delete";
     del.addEventListener("click", function () {
-      deletePerson(index);
+      deletePerson(person.id);
     });
 
     card.append(photo, name, relation, del);
@@ -273,7 +293,7 @@ function renderJournal() {
     del.className = "delete-btn";
     del.textContent = "Delete";
     del.addEventListener("click", function () {
-      deleteJournalEntry(entry.date);
+      deleteJournalEntry(entry.id);
     });
 
     card.append(date, mood, chips, note, del);
@@ -401,39 +421,61 @@ async function deleteTask(id) {
   }
 }
 
-function addPerson(name, relation, photo) {
-  state.people.push({ name: name, relation: relation, photo: photo });
-  saveState();
-  render();
-}
-
-function deletePerson(index) {
-  if (confirm(`Delete "${state.people[index].name}"?`)) {
-    state.people.splice(index, 1);
-    saveState();
+async function addPerson(name, relation, photo) {
+  try {
+    const person = await sendJson("/api/people", "POST", {
+      name,
+      relation,
+      photo,
+    });
+    state.people.push(person);
     render();
+  } catch (error) {
+    console.error(error);
+    alert("Could not save the person.");
   }
 }
 
-function addJournalEntry(mood, tags, note) {
-  state.journal.push({
-    date: new Date().toISOString(), // exact date and time, also used to find the entry later
-    mood: mood,
-    tags: tags,
-    note: note,
+async function deletePerson(id) {
+  const person = state.people.find(function (p) {
+    return p.id === id;
   });
-  saveState();
-  render();
+  if (!confirm(`Delete "${person.name}"?`)) return;
+  try {
+    await api("/api/people/" + id, { method: "DELETE" });
+    state.people = state.people.filter(function (p) {
+      return p.id !== id;
+    });
+    render();
+  } catch (error) {
+    console.error(error);
+    alert("Could not delete the person.");
+  }
 }
 
-function deleteJournalEntry(date) {
-  if (confirm("Delete this journal entry?")) {
-    // filter keeps every entry EXCEPT the one with this date
-    state.journal = state.journal.filter(function (entry) {
-      return entry.date !== date;
-    });
-    saveState();
+async function addJournalEntry(mood, tags, note) {
+  try {
+    // The server adds the id and the date
+    const entry = await sendJson("/api/journal", "POST", { mood, tags, note });
+    state.journal.push(entry);
     render();
+  } catch (error) {
+    console.error(error);
+    alert("Could not save the journal entry.");
+  }
+}
+
+async function deleteJournalEntry(id) {
+  if (!confirm("Delete this journal entry?")) return;
+  try {
+    await api("/api/journal/" + id, { method: "DELETE" });
+    state.journal = state.journal.filter(function (e) {
+      return e.id !== id;
+    });
+    render();
+  } catch (error) {
+    console.error(error);
+    alert("Could not delete the entry.");
   }
 }
 
@@ -489,15 +531,24 @@ document
     emergencyDialog.close();
   });
 
-emergencyForm.addEventListener("submit", function (event) {
+emergencyForm.addEventListener("submit", async function (event) {
   event.preventDefault();
+
+  const info = {};
   emergencyFields.forEach(function (field) {
     const id = "e" + field.charAt(0).toUpperCase() + field.slice(1);
-    state.emergency[field] = document.getElementById(id).value.trim();
+    info[field] = document.getElementById(id).value.trim();
   });
-  saveState();
-  render();
-  emergencyDialog.close();
+
+  try {
+    state.emergency = await sendJson("/api/emergency", "PUT", info);
+    render();
+    emergencyDialog.close();
+  } catch (error) {
+    console.error(error);
+    // The dialog stays open, so nothing the user typed is lost
+    alert("Could not save the emergency info.");
+  }
 });
 // The + button does a different thing depending on the current view
 document.getElementById("addBtn").addEventListener("click", function () {
@@ -548,7 +599,7 @@ personForm.addEventListener("submit", async function (event) {
     }
   }
 
-  addPerson(name, relation, photo);
+  await addPerson(name, relation, photo);
   personDialog.close();
 });
 
@@ -558,7 +609,7 @@ document
     journalDialog.close();
   });
 
-journalForm.addEventListener("submit", function (event) {
+journalForm.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   // Collect the text of every checked box
@@ -574,7 +625,7 @@ journalForm.addEventListener("submit", function (event) {
     return;
   }
 
-  addJournalEntry(journalMoodInput.value, tags, note);
+  await addJournalEntry(journalMoodInput.value, tags, note);
   journalDialog.close();
 });
 
@@ -596,4 +647,4 @@ document.getElementById("contrastBtn").addEventListener("click", function () {
 
 // ---------- Start the app ----------
 render();
-loadTasks();
+loadAll();
