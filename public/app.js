@@ -70,7 +70,8 @@ function emptyEmergency() {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && Array.isArray(saved.tasks)) {
+    if (saved) {
+      if (!Array.isArray(saved.tasks)) saved.tasks = [];
       // Migration: older saved data may be missing newer parts
       if (!Array.isArray(saved.people)) saved.people = [];
       if (!Array.isArray(saved.journal)) saved.journal = [];
@@ -93,25 +94,37 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    // Tasks now live on the server, so we don't store them here
+    const { tasks, ...rest } = state;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
   } catch (error) {
     console.error("Could not save:", error);
     alert("Could not save. The storage may be full.");
   }
 }
 
-function todayKey() {
-  return new Date().toLocaleDateString("en-CA");
+// Talks to the server. "async" lets us use "await" to wait for the answer.
+async function api(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    throw new Error("Server error " + response.status);
+  }
+  // 204 means "success, nothing to send back"
+  return response.status === 204 ? null : response.json();
 }
 
-function resetIfNewDay() {
-  if (state.lastDate !== todayKey()) {
-    state.tasks.forEach(function (task) {
-      task.done = false;
-    });
-    state.lastDate = todayKey();
-    saveState();
+async function loadTasks() {
+  try {
+    state.tasks = await api("/api/tasks");
+  } catch (error) {
+    console.error("Could not load tasks:", error);
+    alert("Could not reach the server. Is it running?");
   }
+  render();
+}
+
+function todayKey() {
+  return new Date().toLocaleDateString("en-CA");
 }
 
 // ---------- Drawing the screen ----------
@@ -149,7 +162,7 @@ function renderTasks() {
     checkbox.type = "checkbox";
     checkbox.checked = task.done;
     checkbox.addEventListener("change", function () {
-      toggleTask(index);
+      toggleTask(task.id);
     });
 
     const text = document.createElement("span");
@@ -337,23 +350,54 @@ function renderEmergency() {
 }
 
 // ---------- Actions ----------
-function addTask(text) {
-  state.tasks.push({ text: text, done: false });
-  saveState();
-  render();
-}
-
-function toggleTask(index) {
-  state.tasks[index].done = !state.tasks[index].done;
-  saveState();
-  render();
-}
-
-function deleteTask(index) {
-  if (confirm(`Delete "${state.tasks[index].text}"?`)) {
-    state.tasks.splice(index, 1);
-    saveState();
+async function addTask(text) {
+  try {
+    const task = await api("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text }),
+    });
+    state.tasks.push(task);
     render();
+  } catch (error) {
+    console.error(error);
+    alert("Could not add the task.");
+  }
+}
+
+async function toggleTask(id) {
+  const task = state.tasks.find(function (t) {
+    return t.id === id;
+  });
+  try {
+    await api("/api/tasks/" + id, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ done: !task.done }),
+    });
+    task.done = !task.done;
+    render();
+  } catch (error) {
+    console.error(error);
+    alert("Could not update the task.");
+    render(); // put the checkbox back how it was
+  }
+}
+
+async function deleteTask(id) {
+  const task = state.tasks.find(function (t) {
+    return t.id === id;
+  });
+  if (!confirm(`Delete "${task.text}"?`)) return;
+  try {
+    await api("/api/tasks/" + id, { method: "DELETE" });
+    state.tasks = state.tasks.filter(function (t) {
+      return t.id !== id;
+    });
+    render();
+  } catch (error) {
+    console.error(error);
+    alert("Could not delete the task.");
   }
 }
 
@@ -551,5 +595,5 @@ document.getElementById("contrastBtn").addEventListener("click", function () {
 });
 
 // ---------- Start the app ----------
-resetIfNewDay();
 render();
+loadTasks();
