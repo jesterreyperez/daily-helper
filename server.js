@@ -84,7 +84,12 @@ app.use("/api/tasks", (req, res, next) => {
   resetIfNewDay();
   next();
 });
+
 app.use(express.json({ limit: "2mb" }));
+app.use((req, res, next) => {
+  if (!req.body) req.body = {}; // Express 5 leaves it undefined when there is no JSON body
+  next();
+});
 app.use(express.static(path.join(__dirname, "public"))); // serves your frontend files
 
 // ---------- API routes ----------
@@ -250,6 +255,6 @@ app.put("/api/emergency", (req, res) => {
   res.json(info);
 });
 // ---------- Start ----------
-app.listen(PORT, () => {
+app.listen(PORT, "127.0.0.1", () => {
   console.log(`Daily Helper running at http://localhost:${PORT}`);
 });
