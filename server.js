@@ -19,6 +19,13 @@ db.exec(`
     
 `);
 db.exec(`
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  )
+`);
+
+db.exec(`
   CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -26,6 +33,7 @@ db.exec(`
     photo TEXT NOT NULL DEFAULT ''
   );
 
+  
   CREATE TABLE IF NOT EXISTS journal (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     date TEXT NOT NULL,
@@ -41,6 +49,41 @@ db.exec(`
 `);
 
 // ---------- Middleware ----------
+// ---------- Daily reset ----------
+// Set TIMEZONE in the environment to your own, e.g. "Asia/Manila".
+// If it isn't set, the computer's own timezone is used.
+const TIMEZONE =
+  process.env.TIMEZONE || Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+function todayKey() {
+  // "en-CA" gives the format 2026-12-26
+  return new Date().toLocaleDateString("en-CA", { timeZone: TIMEZONE });
+}
+
+function resetIfNewDay() {
+  const today = todayKey();
+  const row = db
+    .prepare("SELECT value FROM settings WHERE key = 'last_reset'")
+    .get();
+
+  if (row && row.value === today) return; // already done today
+
+  // First run ever: just remember today. Otherwise, uncheck every task.
+  if (row) db.prepare("UPDATE tasks SET done = 0").run();
+
+  db.prepare(
+    `INSERT INTO settings (key, value) VALUES ('last_reset', ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  ).run(today);
+}
+
+resetIfNewDay(); // when the server starts
+
+// Also check on every tasks request, in case the server stays on for days
+app.use("/api/tasks", (req, res, next) => {
+  resetIfNewDay();
+  next();
+});
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public"))); // serves your frontend files
 

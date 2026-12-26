@@ -143,10 +143,6 @@ async function loadAll() {
   render();
 }
 
-function todayKey() {
-  return new Date().toLocaleDateString("en-CA");
-}
-
 // ---------- Drawing the screen ----------
 function render() {
   todayEl.textContent = new Date().toLocaleDateString("en-US", {
@@ -643,6 +639,11 @@ document.getElementById("contrastBtn").addEventListener("click", function () {
   state.highContrast = !state.highContrast;
   saveState();
   render();
+});
+
+// When the person returns to this tab or app, reload from the server
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") loadAll();
 });
 
 // ---------- Start the app ----------
